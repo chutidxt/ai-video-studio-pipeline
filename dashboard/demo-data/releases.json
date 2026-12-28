@@ -1,0 +1,122 @@
+[
+  {
+    "id": "01_2d_modern",
+    "slug": "airplane-window-shade-90s",
+    "title": "Why Airplane Window Shades Must Stay Open During Landing",
+    "style": "2D Modern (Bean-Head + 3D Sobel Ink)",
+    "renderFps": 33.9,
+    "durationSec": 9.86,
+    "createdAt": "2026-12-26T08:15:00.000Z",
+    "qaStatus": "approved",
+    "contactSheet": "sheet_01_2d_modern.jpg",
+    "facebook": {
+      "status": "live",
+      "videoId": null,
+      "permalink": null,
+      "views": 18420,
+      "likes": 1240,
+      "comments": 86
+    },
+    "notes": "Sobel plum ink outline + DOF pass verified on RTX 5060."
+  },
+  {
+    "id": "02_3d_zackd",
+    "slug": "brain-freeze-cutaway-3d",
+    "title": "What Actually Happens Inside Your Head During Brain Freeze",
+    "style": "3D Science Cutaway Explainer",
+    "renderFps": 40.43,
+    "durationSec": 10.32,
+    "createdAt": "2026-12-26T07:40:00.000Z",
+    "qaStatus": "approved",
+    "contactSheet": "sheet_02_3d_zackd.jpg",
+    "facebook": {
+      "status": "live",
+      "videoId": null,
+      "permalink": null,
+      "views": 24150,
+      "likes": 1890,
+      "comments": 142
+    },
+    "notes": "3-point studio clearcoat shader + trigeminal nerve pulse animation."
+  },
+  {
+    "id": "03_3d_fern_netflix",
+    "slug": "midnight-school-bell-mystery",
+    "title": "The 02:15 AM School Bell Incident — CCTV Corridor Breakdown",
+    "style": "3D Atmospheric Documentary",
+    "renderFps": 22.64,
+    "durationSec": 9.48,
+    "createdAt": "2026-12-26T07:05:00.000Z",
+    "qaStatus": "approved",
+    "contactSheet": "sheet_03_3d_fern_netflix.jpg",
+    "facebook": {
+      "status": "live",
+      "videoId": null,
+      "permalink": null,
+      "views": 31800,
+      "likes": 2410,
+      "comments": 219
+    },
+    "notes": "Volumetric exponential fog + fluorescent flicker + CCTV HUD overlay."
+  },
+  {
+    "id": "04_3d_voxel_roblox",
+    "slug": "voxel-city-total-blackout",
+    "title": "What Happens When an Entire Blocky City Loses Power at Once",
+    "style": "3D Voxel / Blocky Story",
+    "renderFps": 52.16,
+    "durationSec": 9.34,
+    "createdAt": "2026-12-26T06:20:00.000Z",
+    "qaStatus": "approved",
+    "contactSheet": "sheet_04_3d_voxel_roblox.jpg",
+    "facebook": {
+      "status": "live",
+      "videoId": null,
+      "permalink": null,
+      "views": 14930,
+      "likes": 970,
+      "comments": 64
+    },
+    "notes": "Fastest 3D render preset (52.2 FPS at 1080x1920)."
+  },
+  {
+    "id": "05_2d_whiteboard",
+    "slug": "three-second-psychology-rule",
+    "title": "The 3-Second Pause Rule That Triggers Active Listening",
+    "style": "2D Cream-Paper Whiteboard",
+    "renderFps": 41.05,
+    "durationSec": 8.52,
+    "createdAt": "2026-12-26T05:50:00.000Z",
+    "qaStatus": "approved",
+    "contactSheet": "sheet_05_2d_whiteboard.jpg",
+    "facebook": {
+      "status": "live",
+      "videoId": null,
+      "permalink": null,
+      "views": 11640,
+      "likes": 830,
+      "comments": 47
+    },
+    "notes": "Lowest LLM token footprint (~0.15% weekly quota per episode)."
+  },
+  {
+    "id": "06_2d_thai_spooky_comedy",
+    "slug": "banyan-tree-ghost-comedy",
+    "title": "When the Friendly Banyan Tree Ghost Tries Giving Lucky Numbers",
+    "style": "2D Atmospheric Night Comedy",
+    "renderFps": 42.11,
+    "durationSec": 9.07,
+    "createdAt": "2026-12-26T05:10:00.000Z",
+    "qaStatus": "needs_review",
+    "contactSheet": "sheet_06_2d_thai_spooky_comedy.jpg",
+    "facebook": {
+      "status": "published",
+      "videoId": null,
+      "permalink": null,
+      "views": 27490,
+      "likes": 2150,
+      "comments": 193
+    },
+    "notes": "Pending final headline A/B test selection."
+  }
+]

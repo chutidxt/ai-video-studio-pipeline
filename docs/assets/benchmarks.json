@@ -1,0 +1,74 @@
+[
+  {
+    "id": "01_2d_modern",
+    "label": "2D ทันสมัย (2D Bean-Head + 3D Sobel Ink)",
+    "durationSec": 9.864,
+    "provider": "edge-tts (th-TH-NiwatNeural)",
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 296,
+    "elapsedSec": 8.73,
+    "renderFps": 33.9,
+    "est60sMin": 0.88,
+    "sizeMB": 3.71
+  },
+  {
+    "id": "02_3d_zackd",
+    "label": "3D Explainer สมจริง (Zack D. Films Style)",
+    "durationSec": 10.32,
+    "provider": "edge-tts (th-TH-NiwatNeural)",
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 310,
+    "elapsedSec": 7.67,
+    "renderFps": 40.43,
+    "est60sMin": 0.74,
+    "sizeMB": 6.27
+  },
+  {
+    "id": "03_3d_fern_netflix",
+    "label": "3D สารคดี/สืบสวนโทนมืด (Fern & Netflix)",
+    "durationSec": 9.48,
+    "provider": "edge-tts (th-TH-NiwatNeural)",
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 284,
+    "elapsedSec": 12.55,
+    "renderFps": 22.64,
+    "est60sMin": 1.33,
+    "sizeMB": 4.23
+  },
+  {
+    "id": "04_3d_voxel_roblox",
+    "label": "3D Voxel / Blocky (Pixel Explainer & Roblox)",
+    "durationSec": 9.336,
+    "provider": "edge-tts (th-TH-NiwatNeural)",
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 280,
+    "elapsedSec": 5.37,
+    "renderFps": 52.16,
+    "est60sMin": 0.58,
+    "sizeMB": 2.69
+  },
+  {
+    "id": "05_2d_whiteboard",
+    "label": "2D Stickman กระดาษครีม/ไวท์บอร์ด",
+    "durationSec": 8.52,
+    "provider": "edge-tts (th-TH-NiwatNeural)",
+    "gpu": "Canvas2D",
+    "frames": 256,
+    "elapsedSec": 6.24,
+    "renderFps": 41.05,
+    "est60sMin": 0.73,
+    "sizeMB": 1.05
+  },
+  {
+    "id": "06_2d_thai_spooky_comedy",
+    "label": "2D ผีตลกไทย / บรรยากาศกลางคืน",
+    "durationSec": 9.072,
+    "provider": "edge-tts (th-TH-NiwatNeural)",
+    "gpu": "Canvas2D",
+    "frames": 272,
+    "elapsedSec": 6.46,
+    "renderFps": 42.11,
+    "est60sMin": 0.71,
+    "sizeMB": 2.26
+  }
+]

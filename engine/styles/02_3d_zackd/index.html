@@ -1,0 +1,217 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#0b1320}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from '/core/three.module.js';
+
+// Style 02: 3D Explainer / Anatomical Science (Zack D. Films Style)
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0F1C2E);
+scene.fog = new THREE.Fog(0x0F1C2E, 8, 22);
+
+const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 100);
+
+// Clean 3-point glossy studio lighting
+scene.add(new THREE.HemisphereLight(0xd9eeff, 0x1a2840, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 2.4);
+key.position.set(4, 6, 5); key.castShadow = true; scene.add(key);
+const rim = new THREE.DirectionalLight(0x38bdf8, 1.8);
+rim.position.set(-5, 3, -4); scene.add(rim);
+const fill = new THREE.PointLight(0xff5566, 0.9, 10);
+fill.position.set(0, 1.5, 2.5); scene.add(fill);
+
+// Subtle medical grid floor
+const grid = new THREE.GridHelper(18, 24, 0x2a4d7a, 0x162944);
+grid.position.y = -2.2; scene.add(grid);
+
+// ---- 3D Stylized Translucent Anatomical Head Cutaway ----
+const headGroup = new THREE.Group();
+scene.add(headGroup);
+
+const skinGlassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xf4c2a1, roughness: 0.25, metalness: 0.0,
+  transmission: 0.58, transparent: true, opacity: 0.52,
+  clearcoat: 0.7, side: THREE.DoubleSide,
+});
+const skullShell = new THREE.Mesh(new THREE.SphereGeometry(1.45, 48, 36, -Math.PI * 0.2, Math.PI * 1.4), skinGlassMat);
+skullShell.scale.set(0.92, 1.12, 1.0);
+headGroup.add(skullShell);
+
+// Neck + stylized shoulders (Zack D. Films glossy clay figure aesthetic)
+const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xe6a882, roughness: 0.35, clearcoat: 0.3 });
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.1, 32), bodyMat);
+neck.position.set(0, -1.65, -0.1); headGroup.add(neck);
+const shirt = new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 0.9, 16, 32), new THREE.MeshPhysicalMaterial({ color: 0x2563eb, roughness: 0.45 }));
+shirt.rotation.z = Math.PI / 2; shirt.position.set(0, -2.55, -0.1); headGroup.add(shirt);
+
+// Stylized Brain (dual glowing lobes made from clustered cortical folds)
+const brainGroup = new THREE.Group();
+brainGroup.position.set(0, 0.38, -0.1);
+const brainMat = new THREE.MeshPhysicalMaterial({
+  color: 0xff8fa3, emissive: 0xff2255, emissiveIntensity: 0.15,
+  roughness: 0.32, clearcoat: 0.65,
+});
+const foldCoords = [
+  [-0.36, 0.12, 0.25, 0.48], [0.36, 0.12, 0.25, 0.48],
+  [-0.38, 0.18, -0.22, 0.50], [0.38, 0.18, -0.22, 0.50],
+  [-0.28, -0.15, 0.05, 0.42], [0.28, -0.15, 0.05, 0.42],
+  [0, 0.32, 0.0, 0.46], [0, 0.05, -0.45, 0.44],
+];
+for (const [x, y, z, r] of foldCoords) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 20), brainMat);
+  m.scale.set(1.0, 0.85, 1.12);
+  m.position.set(x, y, z);
+  brainGroup.add(m);
+}
+headGroup.add(brainGroup);
+
+// Mouth / Palate (roof of mouth) + Ice Cream Cube touching palate
+const palateMat = new THREE.MeshPhysicalMaterial({ color: 0xc94a5a, roughness: 0.35, clearcoat: 0.4 });
+const palate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.85), palateMat);
+palate.position.set(0, -0.58, 0.62); headGroup.add(palate);
+
+// Glowing Ice Cube + frost mist
+const iceMat = new THREE.MeshPhysicalMaterial({
+  color: 0x7dd3fc, emissive: 0x0ea5e9, emissiveIntensity: 0.55,
+  roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.88,
+});
+const iceCube = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), iceMat);
+iceCube.position.set(0, -0.95, 0.85);
+headGroup.add(iceCube);
+
+// Frost crystals ring on palate
+const frostGroup = new THREE.Group();
+frostGroup.position.set(0, -0.55, 0.72);
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2;
+  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), iceMat);
+  crystal.position.set(Math.cos(a) * 0.35, 0, Math.sin(a) * 0.3);
+  frostGroup.add(crystal);
+}
+headGroup.add(frostGroup);
+
+// Palate Artery (blood vessel that contracts & throbs!)
+const arteryCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-0.35, -0.45, 0.65),
+  new THREE.Vector3(0.0, -0.42, 0.72),
+  new THREE.Vector3(0.35, -0.45, 0.65),
+]);
+const arteryMat = new THREE.MeshPhysicalMaterial({
+  color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.4, roughness: 0.25, clearcoat: 0.8,
+});
+const artery = new THREE.Mesh(new THREE.TubeGeometry(arteryCurve, 24, 0.08, 12, false), arteryMat);
+headGroup.add(artery);
+
+// Trigeminal Nerve Path (Palate -> Brain!) + Glowing Electric Pulse Spheres
+const nerveCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.0, -0.44, 0.70),
+  new THREE.Vector3(0.22, -0.18, 0.52),
+  new THREE.Vector3(0.18, 0.14, 0.34),
+  new THREE.Vector3(0.04, 0.42, 0.12),
+]);
+const nerveMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+const nerveTube = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 32, 0.032, 10, false), nerveMat);
+headGroup.add(nerveTube);
+
+const pulses = [];
+const pulseMat = new THREE.MeshBasicMaterial({ color: 0xfff066 });
+for (let i = 0; i < 4; i++) {
+  const sp = new THREE.Mesh(new THREE.SphereGeometry(0.10, 16, 16), pulseMat);
+  headGroup.add(sp);
+  pulses.push(sp);
+}
+
+// 3D Floating Science Callout Badge (HTML Canvas sprite)
+const badgeCanvas = document.createElement('canvas');
+badgeCanvas.width = 640; badgeCanvas.height = 180;
+const bCtx = badgeCanvas.getContext('2d');
+const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+badgeTex.colorSpace = THREE.SRGBColorSpace;
+const badgeSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex, transparent: true }));
+badgeSprite.scale.set(2.5, 0.7, 1);
+scene.add(badgeSprite);
+
+function setBadge(label, color) {
+  bCtx.clearRect(0, 0, 640, 180);
+  bCtx.fillStyle = 'rgba(15, 28, 46, 0.88)';
+  bCtx.strokeStyle = color; bCtx.lineWidth = 8;
+  bCtx.beginPath(); bCtx.roundRect(16, 20, 608, 140, 28); bCtx.fill(); bCtx.stroke();
+  bCtx.fillStyle = color; bCtx.font = 'bold 54px Leelawadee UI'; bCtx.textAlign = 'center';
+  bCtx.fillText(label, 320, 108);
+  badgeTex.needsUpdate = true;
+}
+
+const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+window.renderFrame = (f) => {
+  const t = f / 30;
+  iceCube.rotation.set(t * 1.4, t * 2.1, 0);
+
+  if (f < 95) {
+    // Shot 1: Wide studio intro orbit around translucent head + ice cube rising to mouth
+    const p = ease(f / 95);
+    const ang = -0.35 + p * 0.7;
+    camera.position.set(Math.sin(ang) * 5.8, 0.45, Math.cos(ang) * 5.8);
+    camera.lookAt(0, 0.1, 0);
+    iceCube.position.set(0, -1.35 + p * 0.58, 1.35 - p * 0.55);
+    frostGroup.scale.setScalar(0.01);
+    artery.scale.set(1, 1, 1);
+    brainMat.emissiveIntensity = 0.15;
+    pulses.forEach((s) => (s.visible = false));
+    setBadge('BRAIN FREEZE', '#38bdf8');
+    badgeSprite.position.set(0, 1.85, 0.2);
+  } else if (f < 210) {
+    // Shot 2: Macro push-in on Palate + Artery freezing & contracting!
+    const p = ease((f - 95) / 115);
+    camera.position.set(1.4 - p * 0.5, -0.35, 3.0 - p * 0.85);
+    camera.lookAt(0, -0.52, 0.65);
+    iceCube.position.set(0, -0.76, 0.80);
+    frostGroup.scale.setScalar(0.2 + p * 1.1);
+    frostGroup.rotation.y = t * 1.8;
+    const squeeze = 1.0 - 0.45 * Math.sin(p * Math.PI) + 0.15 * Math.sin(t * 22);
+    artery.scale.set(1, squeeze, squeeze);
+    arteryMat.color.setHex(p > 0.4 ? 0x60a5fa : 0xef4444);
+    pulses.forEach((s) => (s.visible = false));
+    setBadge('เส้นเลือดเพดานปากหดตัว!', '#38bdf8');
+    badgeSprite.position.set(0, 0.55, 0.8);
+  } else {
+    // Shot 3: Nerve Signal Firing up to Brain -> Brain glowing red/yellow!
+    const p = ease((f - 210) / 120);
+    const shake = Math.sin(f * 1.9) * 0.04 * (p > 0.35 ? 1 : 0);
+    camera.position.set(-1.1 + p * 1.4 + shake, 0.65 + shake * 0.5, 4.9 - p * 0.45);
+    camera.lookAt(0, 0.25, 0.1);
+    arteryMat.color.setHex(0xef4444);
+    artery.scale.set(1, 1.35 + Math.sin(t * 24) * 0.25, 1.35);
+    pulses.forEach((sp, i) => {
+      sp.visible = true;
+      const u = (t * 1.4 + i * 0.25) % 1;
+      sp.position.copy(nerveCurve.getPoint(u));
+      sp.scale.setScalar(0.8 + Math.sin(u * Math.PI) * 0.6);
+    });
+    const pulseGlow = 0.45 + 0.55 * Math.abs(Math.sin(t * 12));
+    brainMat.emissiveIntensity = pulseGlow;
+    brainGroup.scale.setScalar(1.0 + pulseGlow * 0.045);
+    setBadge('หลอกเส้นประสาทสมอง!', '#facc15');
+    badgeSprite.position.set(0, 1.65, 0.2);
+  }
+
+  renderer.render(scene, camera);
+};
+
+window.ready = true;
+</script>
+</body>
+</html>

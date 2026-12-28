@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Control — AI Video Pipeline & Observability Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230e1116'/><circle cx='16' cy='16' r='7' fill='%2310b981'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Studio Control</h1>
+          <p class="subtitle">GPU Procedural Video Pipeline, Visual QA &amp; Multi-Platform Analytics</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="modePill" class="device-pill online">
+          <span class="led"></span>
+          <span id="modeText">RTX GPU Pipeline Ready</span>
+        </div>
+        <button id="refreshBtn" class="btn-primary" type="button">
+          <span class="btn-icon">↻</span>
+          <span id="refreshLabel">Sync Graph API</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Pipeline Overview">
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Total Video Views</span>
+          <span class="kpi-tag tag-fb">Reels</span>
+        </div>
+        <div id="kpiViews" class="kpi-value num">—</div>
+        <div id="kpiEngage" class="kpi-sub">Likes — / Comments —</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Published Releases</span>
+          <span class="kpi-tag tag-ok">Live</span>
+        </div>
+        <div id="kpiLive" class="kpi-value num">—</div>
+        <div id="kpiSync" class="kpi-sub">Sync status —</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Visual QA Approved</span>
+          <span class="kpi-tag tag-qa">QA Gate</span>
+        </div>
+        <div id="kpiQa" class="kpi-value num">—</div>
+        <div id="kpiQaSub" class="kpi-sub">Needs review —</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">Avg GPU Render Speed</span>
+          <span class="kpi-tag tag-queue">1080×1920</span>
+        </div>
+        <div id="kpiFps" class="kpi-value num">—</div>
+        <div id="kpiFpsSub" class="kpi-sub">image2pipe zero-disk streaming</div>
+      </article>
+    </section>
+
+    <section class="analytics-row">
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Views by Procedural Style</h2>
+            <p class="panel-sub">Click any bar to inspect the 6-frame QA contact sheet and metadata</p>
+          </div>
+          <div id="syncBadge" class="sync-badge">Loading...</div>
+        </div>
+        <div id="viewsChart" class="views-chart"></div>
+      </div>
+
+      <div class="panel health-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Pipeline &amp; Connector Health</h2>
+            <p class="panel-sub">Runtime telemetry across rendering and official publishing APIs</p>
+          </div>
+        </div>
+        <div id="platformHealth" class="health-list"></div>
+      </div>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="releases" role="tab" aria-selected="true">
+            Procedural Releases <span id="tabCount" class="count-chip">0</span>
+          </button>
+        </div>
+
+        <div class="filters">
+          <div class="filter-pills">
+            <button class="pill active" data-filter="all">All</button>
+            <button class="pill" data-filter="approved">QA Approved</button>
+            <button class="pill" data-filter="review">Needs Review</button>
+          </div>
+          <input id="searchInput" type="search" placeholder="Search title, style, or slug..." />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="release-table">
+          <thead>
+            <tr>
+              <th>Release / Style</th>
+              <th>Delivery</th>
+              <th>QA Gate</th>
+              <th>Render Speed</th>
+              <th class="right">Views</th>
+              <th class="right">Inspect</th>
+            </tr>
+          </thead>
+          <tbody id="releasesBody">
+            <tr><td colspan="6" class="empty-cell">Loading releases...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="detailDrawer" class="drawer hidden" aria-label="Release Details">
+    <div class="drawer-head">
+      <div>
+        <h3 id="drawerTitle">Release Details</h3>
+        <p id="drawerMeta" class="drawer-meta"></p>
+      </div>
+      <button id="drawerClose" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

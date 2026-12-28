@@ -1,0 +1,501 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from '/core/three.module.js';
+
+const W = 1080, H = 1920;
+const INK = '#241726';
+
+// ---- Hand-painted canvas textures (paint.js DNA) ----
+function makePaintedTex(w, h, drawFn) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+const cabinWallTex = makePaintedTex(512, 512, (ctx, w, h) => {
+  ctx.fillStyle = '#F2EDE2'; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(210,198,175,0.22)' : 'rgba(255,255,255,0.25)';
+    ctx.fillRect(0, i * 14, w, 9);
+  }
+  ctx.strokeStyle = 'rgba(36,23,38,0.45)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(0, 256); ctx.lineTo(w, 256); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(256, 0); ctx.lineTo(256, h); ctx.stroke();
+});
+
+const carpetTex = makePaintedTex(256, 256, (ctx, w, h) => {
+  ctx.fillStyle = '#2B4C7E'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(36,23,38,0.35)'; ctx.lineWidth = 4;
+  for (let i = 0; i < w; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+  }
+});
+
+const seatTex = makePaintedTex(256, 256, (ctx, w, h) => {
+  ctx.fillStyle = '#C83E4D'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(24, 16, w - 48, 60);
+  ctx.strokeStyle = 'rgba(36,23,38,0.45)'; ctx.lineWidth = 5;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+});
+
+// ---- 2D Bean-Head Character Card (cast.js DNA: plum ink thick-thin, superellipse head, bean torso, ink-dot hands) ----
+function createBeanCharacter(outfit) {
+  const c = document.createElement('canvas');
+  c.width = 600; c.height = 960;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  function draw(state) {
+    const { expr = 'think', armL = 0, armR = 0, talk = 0, blink = false, headTilt = 0, prop = null } = state;
+    ctx.clearRect(0, 0, 600, 960);
+    ctx.save();
+    ctx.translate(300, 760);
+
+    // Legs (thick ink lines + boots)
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK; ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.moveTo(-42, -160); ctx.lineTo(-48, 40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(42, -160); ctx.lineTo(48, 40); ctx.stroke();
+    // Shoes
+    ctx.fillStyle = '#33263A';
+    for (const sx of [-58, 38]) {
+      ctx.beginPath(); ctx.ellipse(sx + 10, 48, 34, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 8; ctx.stroke();
+    }
+
+    // Bean torso
+    ctx.save();
+    ctx.fillStyle = outfit.shirt;
+    ctx.beginPath();
+    ctx.moveTo(-88, -155);
+    ctx.bezierCurveTo(-105, -280, -80, -395, 0, -400);
+    ctx.bezierCurveTo(80, -395, 105, -280, 88, -155);
+    ctx.quadraticCurveTo(0, -135, -88, -155);
+    ctx.closePath();
+    ctx.fill();
+    // Soft crescent shadow on right side of bean torso (clipped cleanly without altering outline path!)
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = 'rgba(36,23,38,0.18)';
+    ctx.beginPath(); ctx.ellipse(65, -270, 65, 150, 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // Redraw bean torso path for crisp thick-thin plum ink outline
+    ctx.beginPath();
+    ctx.moveTo(-88, -155);
+    ctx.bezierCurveTo(-105, -280, -80, -395, 0, -400);
+    ctx.bezierCurveTo(80, -395, 105, -280, 88, -155);
+    ctx.quadraticCurveTo(0, -135, -88, -155);
+    ctx.closePath();
+    ctx.strokeStyle = INK; ctx.lineWidth = 11; ctx.stroke();
+    // Tie / collar detail
+    if (outfit.tie) {
+      ctx.fillStyle = outfit.tie;
+      ctx.beginPath(); ctx.moveTo(-14, -380); ctx.lineTo(14, -380); ctx.lineTo(22, -260); ctx.lineTo(0, -230); ctx.lineTo(-22, -260); ctx.closePath();
+      ctx.fill(); ctx.lineWidth = 7; ctx.stroke();
+    }
+    ctx.restore();
+
+    // Arms + Ink-Dot hands
+    const drawArm = (side, lift) => {
+      const sx = side * 86, sy = -345;
+      const ex = side * (135 + lift * 25), ey = -255 - lift * 145;
+      ctx.strokeStyle = INK; ctx.lineWidth = 18; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(side * 125, sy + 55 - lift * 55, ex, ey);
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(ex, ey, 16, 0, Math.PI * 2); ctx.fill();
+      if (side === 1 && prop === 'stopwatch') {
+        ctx.save(); ctx.translate(ex + 18, ey - 28);
+        ctx.fillStyle = '#FFD21F'; ctx.strokeStyle = INK; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFDF5';
+        ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#E63946'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, -16); ctx.stroke();
+        ctx.restore();
+      }
+    };
+    drawArm(-1, armL);
+    drawArm(1, armR);
+
+    // Superellipse Bean-Head (narrower top, fuller cheeks, rounded chin)
+    ctx.save();
+    ctx.translate(0, -495);
+    ctx.rotate(headTilt);
+    ctx.fillStyle = outfit.skin;
+    ctx.beginPath();
+    ctx.moveTo(0, -118);
+    ctx.bezierCurveTo(96, -118, 128, -42, 120, 26);
+    ctx.bezierCurveTo(114, 96, 60, 122, 0, 122);
+    ctx.bezierCurveTo(-60, 122, -114, 96, -120, 26);
+    ctx.bezierCurveTo(-128, -42, -96, -118, 0, -118);
+    ctx.closePath();
+    ctx.fill();
+    // Crescent shading on shadow side
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = 'rgba(36,23,38,0.13)';
+    ctx.beginPath(); ctx.ellipse(90, 10, 62, 130, 0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // Redraw superellipse head path for clean plum ink stroke
+    ctx.beginPath();
+    ctx.moveTo(0, -118);
+    ctx.bezierCurveTo(96, -118, 128, -42, 120, 26);
+    ctx.bezierCurveTo(114, 96, 60, 122, 0, 122);
+    ctx.bezierCurveTo(-60, 122, -114, 96, -120, 26);
+    ctx.bezierCurveTo(-128, -42, -96, -118, 0, -118);
+    ctx.closePath();
+    ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.stroke();
+
+    // Hair / Hat
+    if (outfit.hat === 'crew') {
+      ctx.fillStyle = '#1D3557';
+      ctx.beginPath(); ctx.ellipse(0, -108, 105, 42, -0.06, Math.PI, Math.PI * 2); ctx.closePath();
+      ctx.fill(); ctx.lineWidth = 10; ctx.stroke();
+      ctx.fillStyle = '#FFD21F';
+      ctx.fillRect(-100, -114, 200, 14);
+    } else {
+      ctx.fillStyle = outfit.hair;
+      ctx.beginPath();
+      ctx.moveTo(-112, -35);
+      ctx.bezierCurveTo(-116, -122, -25, -148, 36, -128);
+      ctx.bezierCurveTo(96, -135, 122, -88, 114, -32);
+      ctx.bezierCurveTo(60, -78, -45, -72, -112, -35);
+      ctx.closePath();
+      ctx.fill(); ctx.lineWidth = 10; ctx.stroke();
+    }
+
+    // Eyes (deadpan/expressive, NO white specular highlight, NO cheek blush!)
+    for (const ex of [-40, 40]) {
+      if (blink) {
+        ctx.strokeStyle = INK; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(ex - 18, -6); ctx.lineTo(ex + 18, -6); ctx.stroke();
+      } else {
+        const er = expr === 'shock' ? 24 : 18;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.ellipse(ex, -8, er, er * (expr === 'shock' ? 1.15 : 1.0), 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke();
+        ctx.fillStyle = INK;
+        const pr = expr === 'shock' ? 7 : 9;
+        ctx.beginPath(); ctx.arc(ex + (expr === 'think' ? 6 : 0), -8, pr, 0, Math.PI * 2); ctx.fill();
+        // Eyelids for smug/think
+        if (expr === 'smug' || expr === 'think') {
+          ctx.fillStyle = outfit.skin;
+          ctx.fillRect(ex - 26, -34, 52, 20);
+          ctx.beginPath(); ctx.moveTo(ex - 24, -14); ctx.lineTo(ex + 24, -14); ctx.stroke();
+        }
+      }
+    }
+
+    // Eyebrows
+    ctx.strokeStyle = INK; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    if (expr === 'shock') {
+      ctx.beginPath(); ctx.arc(-40, -40, 22, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.beginPath(); ctx.arc(40, -40, 22, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    } else if (expr === 'think') {
+      ctx.beginPath(); ctx.moveTo(-62, -38); ctx.lineTo(-18, -42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(18, -46); ctx.lineTo(62, -32); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(-60, -42); ctx.lineTo(-20, -38); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(20, -38); ctx.lineTo(60, -42); ctx.stroke();
+    }
+
+    // Mouth (#5a1e28 inside + #e86e78 tongue)
+    const open = expr === 'shock' ? 32 : Math.max(4, talk * 26);
+    if (open > 8) {
+      ctx.fillStyle = '#5a1e28';
+      ctx.beginPath(); ctx.ellipse(0, 56, 26, open, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = '#e86e78';
+      ctx.beginPath(); ctx.ellipse(0, 56 + open * 0.65, 22, open * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke();
+    } else {
+      ctx.strokeStyle = INK; ctx.lineWidth = 9;
+      ctx.beginPath();
+      if (expr === 'smug') { ctx.moveTo(-24, 56); ctx.quadraticCurveTo(6, 70, 30, 48); }
+      else { ctx.moveTo(-22, 56); ctx.quadraticCurveTo(0, 62, 22, 56); }
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+    tex.needsUpdate = true;
+  }
+
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.8), mat);
+  mesh.position.y = 1.4;
+  return { mesh, draw };
+}
+
+// ---- Three.js Engine + Sobel Plum Ink Outline & DOF Post-Process Pass ----
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const charScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, W / H, 0.1, 100);
+
+// 2-tone Toon Gradient
+const grad = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255, 255, 255, 255, 255]), 2, 1);
+grad.minFilter = grad.magFilter = THREE.NearestFilter;
+grad.needsUpdate = true;
+
+const toon = (color, map = null) => new THREE.MeshToonMaterial({ color, map, gradientMap: grad });
+
+// Lights
+const hemi = new THREE.HemisphereLight(0xfff5e4, 0x3b4d71, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.8);
+sun.position.set(5, 9, 6);
+sun.castShadow = true;
+scene.add(sun);
+
+// ---- Build 3D Airplane Cabin Scene ----
+const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 16), toon(0xffffff, carpetTex));
+floor.position.set(0, -0.1, 0); floor.receiveShadow = true; scene.add(floor);
+
+// Left curved cabin wall with window opening
+const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 16), toon(0xffffff, cabinWallTex));
+wallLeft.position.set(-2.6, 2.5, 0); scene.add(wallLeft);
+const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 16), toon(0xffffff, cabinWallTex));
+wallRight.position.set(2.6, 2.5, 0); scene.add(wallRight);
+const ceiling = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.4, 16), toon(0xECE6D8));
+ceiling.position.set(0, 5.0, 0); scene.add(ceiling);
+
+// Overhead bins
+for (const side of [-1.7, 1.7]) {
+  const bin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 14), toon(0xDCD5C5));
+  bin.position.set(side, 4.2, -1); scene.add(bin);
+}
+
+// Airplane Window Frame + Sliding Shade + Bright Sky Panel
+const winGroup = new THREE.Group();
+winGroup.position.set(-2.35, 2.15, -1.2);
+const skyMat = new THREE.MeshBasicMaterial({ color: 0x62C5FF });
+const skyPane = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.4, 1.05), skyMat);
+winGroup.add(skyPane);
+const shadeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.42, 1.08), toon(0xF5EFE0));
+shadeMesh.position.set(0.05, 0.0, 0);
+winGroup.add(shadeMesh);
+// Window rim
+const rimTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 1.26), toon(0xC9C2B2));
+rimTop.position.set(0.04, 0.74, 0); winGroup.add(rimTop);
+const rimBot = rimTop.clone(); rimBot.position.y = -0.74; winGroup.add(rimBot);
+scene.add(winGroup);
+
+// Rows of 3D seats
+for (let rz = -5; rz <= 3; rz += 2.2) {
+  for (const sx of [-1.45, 1.45]) {
+    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 1.1), toon(0xffffff, seatTex));
+    seatBase.position.set(sx, 0.65, rz); scene.add(seatBase);
+    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.55, 0.28), toon(0xffffff, seatTex));
+    seatBack.position.set(sx, 1.55, rz - 0.42); scene.add(seatBack);
+  }
+}
+
+// Emergency glow exit sign on ceiling
+const exitMat = new THREE.MeshBasicMaterial({ color: 0x22EE66 });
+const exitSign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.36, 0.16), exitMat);
+exitSign.position.set(0, 4.45, -4.5); scene.add(exitSign);
+
+// 2D Characters on Billboard Cards
+const passenger = createBeanCharacter({ skin: '#F4C7A1', shirt: '#FF8C42', hair: '#3B2820', tie: null });
+passenger.mesh.position.set(-0.85, 1.35, -0.4);
+charScene.add(passenger.mesh);
+
+const crew = createBeanCharacter({ skin: '#F2C19E', shirt: '#1D3557', hair: '#241726', hat: 'crew', tie: '#E63946' });
+crew.mesh.position.set(0.7, 1.45, -2.1);
+charScene.add(crew.mesh);
+
+// 2D FX Overlay Card (Question mark / 90s badge)
+const fxCanvas = document.createElement('canvas');
+fxCanvas.width = 512; fxCanvas.height = 512;
+const fxCtx = fxCanvas.getContext('2d');
+const fxTex = new THREE.CanvasTexture(fxCanvas);
+fxTex.colorSpace = THREE.SRGBColorSpace;
+const fxMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: fxTex, transparent: true }));
+fxMesh.position.set(-0.2, 2.75, -0.2);
+charScene.add(fxMesh);
+
+// Render Targets for Sobel Ink Outlines + DOF + Flash
+const rtColor = new THREE.WebGLRenderTarget(W, H);
+const rtNormal = new THREE.WebGLRenderTarget(W, H);
+const rtChar = new THREE.WebGLRenderTarget(W, H);
+const normalMat = new THREE.MeshNormalMaterial();
+
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tColor: { value: rtColor.texture },
+    tNormal: { value: rtNormal.texture },
+    tChar: { value: rtChar.texture },
+    uRes: { value: new THREE.Vector2(W, H) },
+    uTint: { value: new THREE.Vector3(1, 1, 1) },
+    uBlur: { value: 0.0 },
+    uFlash: { value: 0.0 },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tColor, tNormal, tChar;
+    uniform vec2 uRes;
+    uniform vec3 uTint;
+    uniform float uBlur, uFlash;
+    varying vec2 vUv;
+    void main() {
+      vec2 px = 1.6 / uRes;
+      vec3 bg = texture2D(tColor, vUv).rgb;
+      if (uBlur > 0.01) {
+        vec2 b = (uBlur * 5.0) / uRes;
+        bg = (
+          bg * 2.0 +
+          texture2D(tColor, vUv + vec2(b.x, 0.0)).rgb +
+          texture2D(tColor, vUv - vec2(b.x, 0.0)).rgb +
+          texture2D(tColor, vUv + vec2(0.0, b.y)).rgb +
+          texture2D(tColor, vUv - vec2(0.0, b.y)).rgb
+        ) / 6.0;
+      }
+      // Sobel on 3D Normal buffer -> Plum Ink Outline (#241726)
+      vec3 nL = texture2D(tNormal, vUv - vec2(px.x, 0.0)).rgb;
+      vec3 nR = texture2D(tNormal, vUv + vec2(px.x, 0.0)).rgb;
+      vec3 nU = texture2D(tNormal, vUv + vec2(0.0, px.y)).rgb;
+      vec3 nD = texture2D(tNormal, vUv - vec2(0.0, px.y)).rgb;
+      float edge = smoothstep(0.18, 0.42, length(nR - nL) + length(nU - nD));
+      vec3 plum = vec3(0.141, 0.090, 0.149);
+      vec3 col3d = mix(bg, plum, edge * 0.88) * uTint;
+
+      // Composite crisp 2D character layer on top (unblurred, clean ink!)
+      vec4 ch = texture2D(tChar, vUv);
+      vec3 finalCol = mix(col3d, ch.rgb * mix(vec3(1.0), uTint, 0.35), ch.a);
+      // Subtle vignette + white flash on time jump
+      float vig = 1.0 - smoothstep(0.55, 1.15, length(vUv - 0.5) * 1.45) * 0.25;
+      finalCol = mix(finalCol * vig, vec3(1.0), uFlash);
+      gl_FragColor = vec4(finalCol, 1.0);
+    }
+  `,
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+window.renderFrame = (f) => {
+  const t = f / 30;
+  const blink = (f % 85) > 81;
+  const talk = Math.abs(Math.sin(t * 15)) * 0.85;
+
+  // 3 Shots across ~11s (0-95 Hook Close-up | 95-210 Window Reveal | 210-end Emergency 90s Clock!)
+  fxCtx.clearRect(0, 0, 512, 512);
+  let flash = 0;
+
+  if (f < 95) {
+    // Shot 1: Hook Close-up on confused passenger pointing at closed shade (DOF ON!)
+    const p = ease(f / 95);
+    camera.position.set(-0.35 + p * 0.15, 2.25, 2.05 - p * 0.28);
+    camera.lookAt(-0.85, 2.05, -0.4);
+    camera.fov = 40; camera.updateProjectionMatrix();
+    shadeMesh.position.y = 0.0;
+    postMat.uniforms.uTint.value.set(1.02, 0.98, 0.93);
+    postMat.uniforms.uBlur.value = 0.65;
+    passenger.mesh.visible = true; crew.mesh.visible = false;
+    passenger.draw({ expr: 'think', armL: 0.75, armR: 0.2, talk, blink, headTilt: Math.sin(t * 2.5) * 0.08 });
+    // Floating big orange '?' comic FX
+    fxMesh.visible = true; fxMesh.position.set(-0.1, 2.75 + Math.sin(t * 5) * 0.08, -0.1);
+    fxCtx.font = 'bold 260px Arial Black'; fxCtx.textAlign = 'center';
+    fxCtx.strokeStyle = INK; fxCtx.lineWidth = 26; fxCtx.strokeText('?', 256, 330);
+    fxCtx.fillStyle = '#FFD21F'; fxCtx.fillText('?', 256, 330);
+    fxTex.needsUpdate = true;
+  } else if (f < 210) {
+    // Shot 2: Wide Two-Shot (depth-staged!) as window shade slides OPEN!
+    if (f < 101) flash = 1.0 - (f - 95) / 6;
+    const p = ease((f - 95) / 115);
+    const shadeOpen = ease((f - 108) / 38);
+    shadeMesh.position.y = shadeOpen * 1.25;
+    camera.position.set(0.35 - p * 0.25, 2.15, 3.6 - p * 0.55);
+    camera.lookAt(-0.4, 1.85, -1.2);
+    camera.fov = 46; camera.updateProjectionMatrix();
+    postMat.uniforms.uTint.value.set(1.05, 1.01, 0.96);
+    postMat.uniforms.uBlur.value = 0.15;
+    passenger.mesh.visible = true; crew.mesh.visible = true;
+    passenger.draw({ expr: shadeOpen > 0.5 ? 'shock' : 'think', armL: 0.6, armR: 0.4, talk: 0.2, blink, headTilt: -0.06 });
+    crew.draw({ expr: 'smug', armL: 0.85, armR: 0.55, talk, blink, headTilt: 0.05 });
+    fxMesh.visible = false;
+  } else {
+    // Shot 3: Dramatic Dusk/Emergency Reveal + 90s Countdown Badge + Subtle Shake
+    if (f < 216) flash = 1.0 - (f - 210) / 6;
+    const p = ease((f - 210) / 120);
+    const shake = f < 230 ? Math.sin(f * 2.1) * 0.04 * (1 - (f - 210) / 20) : 0;
+    shadeMesh.position.y = 1.25;
+    camera.position.set(0.55 + shake, 2.25 + shake * 0.5, 1.35 - p * 0.35);
+    camera.lookAt(0.65, 2.15, -2.1);
+    camera.rotation.z = 0.04;
+    camera.fov = 42; camera.updateProjectionMatrix();
+    postMat.uniforms.uTint.value.set(0.84, 0.91, 1.08);
+    postMat.uniforms.uBlur.value = 0.55;
+    passenger.mesh.visible = false; crew.mesh.visible = true;
+    crew.draw({ expr: 'smug', armL: 0.3, armR: 0.95, talk, blink, headTilt: -0.05, prop: 'stopwatch' });
+    // Glowing "90 วิ!" urgent badge centered comfortably above crew's hat
+    fxMesh.visible = true; fxMesh.position.set(0.65, 2.95, -1.9);
+    const sc = 0.88 + Math.sin(t * 10) * 0.06;
+    fxCtx.save(); fxCtx.translate(256, 256); fxCtx.scale(sc, sc);
+    fxCtx.fillStyle = '#E63946'; fxCtx.strokeStyle = INK; fxCtx.lineWidth = 22;
+    fxCtx.beginPath(); fxCtx.roundRect(-210, -110, 420, 220, 44); fxCtx.fill(); fxCtx.stroke();
+    fxCtx.fillStyle = '#FFD21F'; fxCtx.font = 'bold 126px Leelawadee UI'; fxCtx.textAlign = 'center';
+    fxCtx.fillText('90 วิ!', 0, 44);
+    fxCtx.restore();
+    fxTex.needsUpdate = true;
+  }
+
+  // Keep 2D characters cylindrical-billboarded facing camera
+  for (const ch of [passenger.mesh, crew.mesh, fxMesh]) {
+    ch.lookAt(camera.position.x, ch.position.y, camera.position.z);
+  }
+  postMat.uniforms.uFlash.value = flash;
+
+  // Pass 1: 3D Color
+  renderer.setRenderTarget(rtColor);
+  renderer.setClearColor(0x88D4FF, 1);
+  renderer.clear();
+  renderer.render(scene, camera);
+
+  // Pass 2: 3D Normals (for Sobel Ink Outlines)
+  scene.overrideMaterial = normalMat;
+  renderer.setRenderTarget(rtNormal);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear();
+  renderer.render(scene, camera);
+  scene.overrideMaterial = null;
+
+  // Pass 3: 2D Character Cards
+  renderer.setRenderTarget(rtChar);
+  renderer.setClearColor(0x000000, 0);
+  renderer.clear();
+  renderer.render(charScene, camera);
+
+  // Pass 4: Final Ink + DOF + Grade Composite
+  renderer.setRenderTarget(null);
+  renderer.render(postScene, postCam);
+};
+
+window.ready = true;
+</script>
+</body>
+</html>

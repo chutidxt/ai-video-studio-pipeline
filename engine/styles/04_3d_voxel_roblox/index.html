@@ -1,0 +1,225 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#0a0e1a}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from '/core/three.module.js';
+
+// Style 04: 3D Voxel / Blocky Storytelling (3D Pixel Explainer + Roblox Style)
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x66C7FF);
+const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 150);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x3b4d6b, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff6e5, 2.0);
+sun.position.set(10, 18, 12); sun.castShadow = true; scene.add(sun);
+
+// ---- Build Crisp Colorful Blocky/Voxel Town ----
+const road = new THREE.Mesh(new THREE.BoxGeometry(28, 0.4, 28), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 }));
+road.position.y = -0.2; road.receiveShadow = true; scene.add(road);
+
+// White crosswalk stripes
+for (let i = -3; i <= 3; i++) {
+  const st = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 2.2), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  st.position.set(i * 0.9, 0.02, 1.5); scene.add(st);
+}
+
+// Blocky pastel-vivid buildings + glowing windows (can switch off during blackout!)
+const winMats = [];
+const bColors = [0xff6b6b, 0x4ecdc4, 0xffd166, 0x8338ec, 0x3a86ff];
+const bPos = [[-6.5, -5, 4, 7, 4], [6.5, -5, 4, 8, 4], [-6.5, 2, 4, 6, 4], [6.5, 2, 4, 5.5, 4], [0, -8.5, 6, 9, 4]];
+bPos.forEach(([x, z, w, h, d], idx) => {
+  const b = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color: bColors[idx % bColors.length], roughness: 0.55 })
+  );
+  b.position.set(x, h / 2, z); b.castShadow = true; b.receiveShadow = true; scene.add(b);
+  // Glowing voxel window blocks
+  for (let wy = 1.5; wy < h - 1; wy += 1.6) {
+    for (let wx = -w / 2 + 1; wx <= w / 2 - 1; wx += 1.4) {
+      const wm = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      winMats.push(wm);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.14), wm);
+      win.position.set(x + wx, wy, z + d / 2 + 0.02); scene.add(win);
+    }
+  }
+});
+
+// Traffic Light Pole at center-right
+const pole = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.0, 0.28), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+pole.position.set(3.1, 2.5, -1.2); scene.add(pole);
+const tlBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.85, 0.55), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+tlBox.position.set(3.1, 4.3, -1.2); scene.add(tlBox);
+const tlRed = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+tlRed.position.set(3.1, 4.82, -0.9); scene.add(tlRed);
+const tlGrn = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.12), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+tlGrn.position.set(3.1, 3.78, -0.9); scene.add(tlGrn);
+
+// ---- Blocky Roblox-Style Expressive Characters ----
+function makeFaceTex(expr) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#FFE066'; ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#111827';
+  if (expr === 'king') {
+    // Cool smug shades + big grin!
+    ctx.fillRect(32, 82, 84, 44); ctx.fillRect(140, 82, 84, 44); ctx.fillRect(114, 96, 28, 12);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(46, 90, 22, 10); ctx.fillRect(154, 90, 22, 10);
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.arc(128, 152, 46, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  } else if (expr === 'panic') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(46, 72, 56, 60); ctx.fillRect(154, 72, 56, 60);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(66, 94, 20, 20); ctx.fillRect(174, 94, 20, 20);
+    ctx.beginPath(); ctx.ellipse(128, 185, 34, 42, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(82, 102, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(174, 102, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.arc(128, 156, 36, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function createBlockyChar(shirtHex, pantsHex, expr = 'happy', hasFlashlight = false) {
+  const g = new THREE.Group();
+  const faceMat = new THREE.MeshStandardMaterial({ map: makeFaceTex(expr), roughness: 0.4 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe066, roughness: 0.4 });
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat]);
+  head.position.y = 2.35; head.castShadow = true; g.add(head);
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.18, 0.62), new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.5 }));
+  torso.position.y = 1.3; torso.castShadow = true; g.add(torso);
+
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.12, 0.42), skinMat);
+  armL.position.set(-0.82, 1.3, 0); armL.castShadow = true; g.add(armL);
+  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.12, 0.42), skinMat);
+  armR.position.set(0.82, 1.3, 0); armR.castShadow = true; g.add(armR);
+
+  const legMat = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.6 });
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.95, 0.5), legMat);
+  legL.position.set(-0.3, 0.48, 0); g.add(legL);
+  const legR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.95, 0.5), legMat);
+  legR.position.set(0.3, 0.48, 0); g.add(legR);
+
+  let crown = null, beam = null, flashLight = null;
+  if (hasFlashlight) {
+    // Golden Voxel Crown!
+    crown = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.36, 0.98), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6, roughness: 0.2, emissive: 0x854d0e }));
+    crown.position.y = 2.98; crown.visible = false; g.add(crown);
+
+    // Blocky Flashlight in right hand + glowing volumetric cone
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.85), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5 }));
+    fl.position.set(0.85, 1.5, 0.55); g.add(fl);
+    beam = new THREE.Mesh(
+      new THREE.ConeGeometry(1.5, 5.5, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false })
+    );
+    beam.rotation.set(-Math.PI / 2, 0.28, 0);
+    beam.position.set(1.55, 1.5, 3.5);
+    beam.visible = false;
+    g.add(beam);
+
+    flashLight = new THREE.SpotLight(0xfff7cc, 0, 22, 0.55, 0.5, 1);
+    flashLight.position.set(0.85, 1.6, 0.9);
+    flashLight.target.position.set(0.85, 1.0, 7.5);
+    g.add(flashLight); g.add(flashLight.target);
+  }
+  return { g, head, armL, armR, legL, legR, crown, beam, flashLight };
+}
+
+const hero = createBlockyChar(0x2563eb, 0x1e293b, 'king', true);
+hero.g.position.set(0, 0, 0.5); scene.add(hero.g);
+
+const npc1 = createBlockyChar(0xef4444, 0x334155, 'panic', false);
+npc1.g.position.set(-2.3, 0, 2.2); npc1.g.rotation.y = 0.6; scene.add(npc1.g);
+
+const npc2 = createBlockyChar(0x10b981, 0x1f2937, 'panic', false);
+npc2.g.position.set(2.2, 0, 2.5); npc2.g.rotation.y = -0.6; scene.add(npc2.g);
+
+const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+window.renderFrame = (f) => {
+  const t = f / 30;
+  const isBlackout = f >= 95;
+
+  if (!isBlackout) {
+    // Shot 1: Bright sunny blocky town -> sudden flicker at f=80-95!
+    const p = ease(f / 95);
+    const flicker = f > 76 && (f % 4 < 2) ? 0.25 : 1.0;
+    scene.background.setHex(flicker < 1 ? 0x0f172a : 0x66C7FF);
+    hemi.intensity = 1.0 * flicker;
+    sun.intensity = 2.0 * flicker;
+    winMats.forEach((m) => m.color.setHex(flicker < 1 ? 0x1e293b : 0xfef08a));
+    tlRed.material.color.setHex(0xef4444); tlGrn.material.color.setHex(0x14532d);
+    camera.position.set(5.5 - p * 3.5, 5.2 - p * 1.4, 9.5 - p * 2.0);
+    camera.lookAt(0, 1.8, 0);
+    hero.crown.visible = false; hero.beam.visible = false; hero.flashLight.intensity = 0;
+    npc1.armL.rotation.x = Math.sin(t * 6) * 0.4;
+    npc2.armR.rotation.x = -Math.sin(t * 6) * 0.4;
+  } else if (f < 210) {
+    // Shot 2: TOTAL BLACKOUT! Traffic lights blink crazy, NPCs panic, flashlight switches ON!
+    const p = ease((f - 95) / 115);
+    scene.background.setHex(0x050814);
+    hemi.intensity = 0.14; sun.intensity = 0.08;
+    winMats.forEach((m) => m.color.setHex(0x0b1120));
+    const blinkTL = (f % 8 < 4);
+    tlRed.material.color.setHex(blinkTL ? 0xef4444 : 0x1e1b24);
+    tlGrn.material.color.setHex(!blinkTL ? 0x22c55e : 0x1e1b24);
+
+    const flashOn = f >= 130;
+    hero.beam.visible = flashOn;
+    hero.flashLight.intensity = flashOn ? 24 : 0;
+    hero.armR.rotation.x = flashOn ? -Math.PI / 2 : 0;
+    hero.g.rotation.y = Math.sin((f - 130) * 0.06) * 0.55;
+
+    // NPCs waving arms in panic
+    npc1.armL.rotation.x = -2.6 + Math.sin(t * 18) * 0.45;
+    npc1.armR.rotation.x = -2.6 - Math.sin(t * 18) * 0.45;
+    npc1.g.position.y = Math.abs(Math.sin(t * 10)) * 0.35;
+    npc2.armL.rotation.x = -2.6 - Math.sin(t * 18) * 0.45;
+    npc2.armR.rotation.x = -2.6 + Math.sin(t * 18) * 0.45;
+    npc2.g.position.y = Math.abs(Math.cos(t * 10)) * 0.35;
+
+    camera.position.set(-1.5 + p * 2.2, 2.8, 7.6 - p * 1.4);
+    camera.lookAt(0, 1.6, 1.0);
+  } else {
+    // Shot 3: Heroic Low-Angle Push-in — Golden Crown drops onto the Flashlight King!
+    const p = ease((f - 210) / 110);
+    scene.background.setHex(0x070b1a);
+    hemi.intensity = 0.25; sun.intensity = 0.25;
+    hero.g.rotation.y = 0;
+    hero.crown.visible = true;
+    hero.crown.position.y = 2.98 + (1 - ease((f - 215) / 18)) * 3.2;
+    hero.beam.visible = true;
+    hero.flashLight.intensity = 28;
+    hero.armR.rotation.x = -Math.PI / 2.2;
+    hero.armL.rotation.z = 0.35 + Math.sin(t * 6) * 0.1;
+    // NPCs bowing toward the flashlight king
+    npc1.g.position.y = 0; npc1.g.rotation.x = 0.55; npc1.armL.rotation.x = -0.8; npc1.armR.rotation.x = -0.8;
+    npc2.g.position.y = 0; npc2.g.rotation.x = 0.55; npc2.armL.rotation.x = -0.8; npc2.armR.rotation.x = -0.8;
+
+    camera.position.set(0.5 - p * 0.7, 1.65 + p * 0.4, 5.2 - p * 1.4);
+    camera.lookAt(0, 1.95, 0.5);
+  }
+
+  renderer.render(scene, camera);
+};
+
+window.ready = true;
+</script>
+</body>
+</html>

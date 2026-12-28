@@ -1,0 +1,235 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#070d16}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Style 06: 2D Thai Horror-Comedy / Night Atmosphere (mepooh Skill #3 + #5 "ผีให้หวย")
+const W = 1080, H = 1920;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const INK = '#120C18';
+
+const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+function drawNightBackdrop(t, camX) {
+  // Deep moonlit Thai night sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#07111F');
+  sky.addColorStop(0.55, '#0F2438');
+  sky.addColorStop(1, '#08141A');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  // Glowing Full Moon
+  ctx.save();
+  const mx = 220 - camX * 0.15, my = 460;
+  const glow = ctx.createRadialGradient(mx, my, 40, mx, my, 240);
+  glow.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
+  glow.addColorStop(0.35, 'rgba(254, 240, 138, 0.25)');
+  glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx, my, 240, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FEF9C3'; ctx.beginPath(); ctx.arc(mx, my, 82, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Distant dark hill silhouette
+  ctx.fillStyle = '#091A22';
+  ctx.beginPath(); ctx.moveTo(0, 1340); ctx.quadraticCurveTo(540, 1210, W, 1330); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+
+  // Ground road
+  ctx.fillStyle = '#13242E'; ctx.fillRect(0, 1340, W, 580);
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 8; ctx.setLineDash([45, 35]);
+  ctx.beginPath(); ctx.moveTo(0, 1520); ctx.lineTo(W, 1520); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Giant Banyan Tree (ต้นไทร) + 7-Color Ribbons (ผ้าเจ็ดสี!)
+  ctx.save();
+  ctx.translate(780 - camX * 0.6, 1360);
+  // Trunk
+  ctx.fillStyle = '#1E1B24'; ctx.strokeStyle = INK; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(-120, 0); ctx.quadraticCurveTo(-80, -340, -140, -680);
+  ctx.lineTo(140, -680); ctx.quadraticCurveTo(85, -340, 135, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Canopy leaves
+  ctx.fillStyle = '#0D2B27';
+  for (const [cx, cy, r] of [[-180, -720, 190], [0, -820, 230], [180, -700, 190], [-90, -610, 150], [110, -610, 150]]) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // 7-Color Ribbons wrapped around trunk!
+  const ribbons = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#EC4899'];
+  ribbons.forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(-98, -320 + i * 24, 196, 18);
+  });
+  ctx.restore();
+
+  // Floating glowing fireflies
+  for (let i = 0; i < 18; i++) {
+    const fx = ((i * 173 + t * 28 * (i % 2 ? 1 : -1)) % W + W) % W;
+    const fy = 520 + (i * 67) % 820 + Math.sin(t * 3 + i) * 28;
+    const a = 0.35 + 0.55 * Math.abs(Math.sin(t * 2.5 + i * 1.3));
+    ctx.fillStyle = `rgba(190, 242, 100, ${a.toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(fx, fy, 6 + (i % 3) * 2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawCuteGhost(x, y, t, showFingers, annoyed) {
+  ctx.save();
+  ctx.translate(x, y + Math.sin(t * 4) * 22);
+  // Eerie cyan/green ghost aura
+  const g = ctx.createRadialGradient(0, -40, 20, 0, -40, 220);
+  g.addColorStop(0, 'rgba(110, 231, 183, 0.38)');
+  g.addColorStop(1, 'rgba(110, 231, 183, 0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -40, 220, 0, Math.PI * 2); ctx.fill();
+
+  // Floating white Thai ghost body
+  ctx.fillStyle = '#E6FFFA'; ctx.strokeStyle = INK; ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-88, -120);
+  ctx.bezierCurveTo(-92, -260, 92, -260, 88, -120);
+  ctx.lineTo(105, 110);
+  ctx.quadraticCurveTo(60, 72, 25, 115);
+  ctx.quadraticCurveTo(0, 75, -30, 115);
+  ctx.quadraticCurveTo(-70, 72, -105, 110);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Long black hair framing face
+  ctx.fillStyle = '#18181B';
+  ctx.beginPath(); ctx.arc(0, -165, 86, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
+
+  // Expressive face (wide eager eyes or annoyed deadpan!)
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(-28, -140, 20, 0, Math.PI * 2); ctx.arc(28, -140, 20, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(-28, -140, 8, 0, Math.PI * 2); ctx.arc(28, -140, 8, 0, Math.PI * 2); ctx.fill();
+  if (annoyed) {
+    // Heavy disappointed eyelids
+    ctx.fillStyle = '#E6FFFA'; ctx.fillRect(-52, -164, 104, 24);
+    ctx.beginPath(); ctx.moveTo(-50, -140); ctx.lineTo(50, -140); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-22, -88); ctx.lineTo(22, -88); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(0, -96, 18, 0, Math.PI); ctx.stroke();
+  }
+
+  // Hand holding up 3 glowing lottery fingers!
+  if (showFingers) {
+    ctx.save(); ctx.translate(-128, -60);
+    ctx.fillStyle = '#FEF08A'; ctx.strokeStyle = INK; ctx.lineWidth = 8;
+    for (const [fx, ang] of [[-24, -0.25], [0, 0], [24, 0.25]]) {
+      ctx.save(); ctx.translate(fx, -25); ctx.rotate(ang);
+      ctx.beginPath(); ctx.roundRect(-10, -52, 20, 62, 10); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, 8, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Glowing "3!!" floating above fingers
+    ctx.fillStyle = '#FACC15'; ctx.font = 'bold 88px Arial Black'; ctx.textAlign = 'center';
+    ctx.strokeStyle = INK; ctx.lineWidth = 14; ctx.strokeText('3!!', 0, -95);
+    ctx.fillText('3!!', 0, -95);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawScooterVillager(x, y, t, panic) {
+  ctx.save();
+  ctx.translate(x, y + (panic ? Math.sin(t * 36) * 8 : 0));
+  ctx.strokeStyle = INK; ctx.lineWidth = 10;
+
+  // Cartoon Scooter
+  ctx.fillStyle = '#EF4444';
+  ctx.beginPath(); ctx.roundRect(-110, 20, 210, 65, 24); ctx.fill(); ctx.stroke();
+  // Wheels
+  ctx.fillStyle = '#1F2937';
+  ctx.beginPath(); ctx.arc(-70, 95, 36, 0, Math.PI * 2); ctx.arc(70, 95, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // License plate "999" glowing on back!
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.roundRect(78, 12, 92, 54, 8); ctx.fill(); ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = INK; ctx.font = 'bold 34px Arial Black'; ctx.textAlign = 'center';
+  ctx.fillText('899', 124, 51);
+
+  // Villager body + huge panicked head
+  ctx.fillStyle = '#F59E0B'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.roundRect(-45, -105, 84, 130, 26); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#F3C69F';
+  ctx.beginPath(); ctx.arc(-6, -165, 62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Panicked screaming eyes + mouth
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(-28, -172, 18, 0, Math.PI * 2); ctx.arc(14, -172, 18, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(-28, -172, 6, 0, Math.PI * 2); ctx.arc(14, -172, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7F1D1D';
+  ctx.beginPath(); ctx.ellipse(-8, -130, 20, panic ? 28 : 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Dust clouds behind scooter when speeding away!
+  if (panic) {
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = `rgba(226, 232, 240, ${0.55 - i * 0.14})`;
+      ctx.beginPath(); ctx.arc(165 + i * 58, 80 - i * 16 + Math.sin(t * 20 + i) * 10, 32 + i * 12, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawTopHeadlineBanner() {
+  // Signature high-retention Thai viral comic headline banner (like mepooh Skill #3)
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 74px Leelawadee UI';
+  ctx.strokeStyle = '#000000'; ctx.lineWidth = 20; ctx.lineJoin = 'round';
+  ctx.strokeText('ผีต้นไทรอุส่าห์ใบ้เลขเด็ด', 540, 175);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('ผีต้นไทรอุส่าห์ใบ้เลขเด็ด', 540, 175);
+
+  ctx.strokeText('แต่ชาวบ้านดันหนีป่าราบ!', 540, 268);
+  ctx.fillStyle = '#FF4D4D';
+  ctx.fillText('แต่ชาวบ้านดันหนีป่าราบ!', 540, 268);
+  ctx.restore();
+}
+
+window.renderFrame = (f) => {
+  const t = f / 30;
+  let camX = 0;
+
+  if (f < 105) {
+    // Shot 1: Ghost emerges from 7-color Banyan Tree holding up 3 glowing fingers!
+    const p = ease(f / 105);
+    camX = p * 90;
+    drawNightBackdrop(t, camX);
+    drawCuteGhost(660 - camX * 0.4, 1080, t, true, false);
+    drawScooterVillager(260 - camX * 0.4, 1340, t, false);
+  } else if (f < 215) {
+    // Shot 2: Villager screams & zooms off the left side of screen!
+    const p = ease((f - 105) / 110);
+    camX = 90 - p * 120;
+    drawNightBackdrop(t, camX);
+    drawCuteGhost(720, 1050, t, true, p > 0.45);
+    drawScooterVillager(280 - p * 680, 1340, t, true);
+  } else {
+    // Shot 3: Punchline Zoom — Disappointed Ghost stares at floating "899" Lottery Ticket!
+    const p = ease((f - 215) / 100);
+    ctx.save();
+    const z = 1.0 + p * 0.14;
+    ctx.translate(540, 960); ctx.scale(z, z); ctx.translate(-540, -960);
+    drawNightBackdrop(t, 40);
+    drawCuteGhost(660, 1060, t, false, true);
+    // Floating comic lottery ticket "899"
+    ctx.save(); ctx.translate(310, 980 + Math.sin(t * 5) * 14); ctx.rotate(-0.12);
+    ctx.fillStyle = '#FEF08A'; ctx.strokeStyle = INK; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.roundRect(-165, -90, 330, 180, 22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#DC2626'; ctx.font = 'bold 40px Leelawadee UI'; ctx.textAlign = 'center';
+    ctx.fillText('สลากกินแบ่ง', 0, -25);
+    ctx.fillStyle = INK; ctx.font = 'bold 84px Arial Black';
+    ctx.fillText('8 9 9', 0, 62);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  drawTopHeadlineBanner();
+};
+
+window.ready = true;
+</script>
+</body>
+</html>

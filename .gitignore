@@ -1,0 +1,24 @@
+# Dependencies & Python caches
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets & local runtime state
+.env
+.env.*
+!.env.example
+dashboard/data/
+
+# Generated renders & scratch artifacts
+out/
+demos/
+engine/demos/
+engine/out/
+*.mp4
+*.wav
+*.mp3
+*.ass
+.DS_Store
+Thumbs.db

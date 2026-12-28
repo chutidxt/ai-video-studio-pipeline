@@ -1,0 +1,31 @@
+{
+  "name": "ai-video-studio-pipeline",
+  "version": "1.0.0",
+  "description": "GPU-accelerated procedural 2D/3D video rendering pipeline (Three.js + Playwright -> FFmpeg image2pipe), broadcast audio DSP mixer, and zero-dependency Studio Control observability dashboard.",
+  "type": "module",
+  "scripts": {
+    "dashboard": "node dashboard/server.mjs",
+    "render:demos": "node engine/run_demos.mjs",
+    "test": "node --test tests/smoke.test.mjs",
+    "lint:syntax": "node --check dashboard/server.mjs && node --check dashboard/public/app.js && node --check engine/core/render_fast.mjs && node --check engine/run_demos.mjs"
+  },
+  "keywords": [
+    "threejs",
+    "ffmpeg",
+    "playwright",
+    "video-pipeline",
+    "procedural-animation",
+    "audio-dsp",
+    "observability-dashboard",
+    "ai-engineering"
+  ],
+  "author": "Chutidet Thoedsathitbunyarit",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "playwright": "^1.52.0",
+    "three": "^0.188.0"
+  }
+}
