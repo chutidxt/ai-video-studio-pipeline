@@ -1,5 +1,6 @@
 # AI Video Studio Pipeline & Observability Dashboard
 
+[![CI](https://github.com/chutidxt/ai-video-studio-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/chutidxt/ai-video-studio-pipeline/actions/workflows/ci.yml)
 [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://python.org/)
 [![Three.js r188](https://img.shields.io/badge/Three.js-r188-000000?logo=three.js&logoColor=white)](https://threejs.org/)
